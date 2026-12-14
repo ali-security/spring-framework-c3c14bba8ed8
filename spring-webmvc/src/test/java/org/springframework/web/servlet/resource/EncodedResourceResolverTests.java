@@ -114,6 +114,28 @@ public class EncodedResourceResolverTests {
 	}
 
 	@Test
+	public void resolveWithPartialCodingMatchDoesNotResolveEncoded() {
+		String file = "js/foo.js";
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.addHeader("Accept-Encoding", "xgzip, gzipx;q=1");
+		Resource actual = this.resolver.resolveResource(request, file, this.locations);
+
+		assertEquals(getResource(file).getDescription(), actual.getDescription());
+		assertFalse(actual instanceof HttpResource);
+	}
+
+	@Test
+	public void resolveGzippedWithMixedCaseAndParameters() {
+		String file = "js/foo.js";
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.addHeader("Accept-Encoding", "deflate, GZip ; q=0.8");
+		Resource actual = this.resolver.resolveResource(request, file, this.locations);
+
+		assertEquals(getResource(file + ".gz").getDescription(), actual.getDescription());
+		assertTrue(actual instanceof HttpResource);
+	}
+
+	@Test
 	public void resolveGzippedWithVersion() {
 		String file = "foo-e36d2e05253c6c7085a91522ce43a0b4.css";
 		MockHttpServletRequest request = new MockHttpServletRequest();
