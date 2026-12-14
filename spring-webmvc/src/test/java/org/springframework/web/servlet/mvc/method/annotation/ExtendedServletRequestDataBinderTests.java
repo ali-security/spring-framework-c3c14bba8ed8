@@ -86,4 +86,20 @@ public class ExtendedServletRequestDataBinderTests {
 		assertEquals(0, target.getAge());
 	}
 
+	@Test
+	public void classAccessPathsAreNotBound() throws Exception {
+		request.addParameter("name", "nameValue");
+		request.addParameter("class.module.classLoader.defaultAssertionStatus", "true");
+		request.addParameter("Class.module.classLoader.defaultAssertionStatus", "true");
+		request.addParameter("spouse.class.module.classLoader.defaultAssertionStatus", "true");
+		request.addParameter("someMap[key].class.module.classLoader.defaultAssertionStatus", "true");
+
+		TestBean target = new TestBean();
+		ExtendedServletRequestDataBinder binder = new ExtendedServletRequestDataBinder(target, "");
+		binder.bind(request);
+
+		assertEquals("nameValue", target.getName());
+		assertEquals(4, binder.getBindingResult().getSuppressedFields().length);
+	}
+
 }

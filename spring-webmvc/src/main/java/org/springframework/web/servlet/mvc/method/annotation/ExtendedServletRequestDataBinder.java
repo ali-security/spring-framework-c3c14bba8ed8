@@ -56,6 +56,25 @@ public class ExtendedServletRequestDataBinder extends ServletRequestDataBinder {
 
 
 	/**
+	 * Reject any field path that navigates through a {@code class} property,
+	 * on top of the configured allowed and disallowed fields.
+	 */
+	@Override
+	protected boolean isAllowed(String field) {
+		return !isClassAccessPath(field) && super.isAllowed(field);
+	}
+
+	private static boolean isClassAccessPath(String field) {
+		String path = field.replaceAll("\\[[^\\]]*\\]", "");
+		for (String segment : path.split("\\.")) {
+			if ("class".equalsIgnoreCase(segment.trim())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Merge URI variables into the property values to use for data binding.
 	 */
 	@Override
