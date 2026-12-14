@@ -390,6 +390,36 @@ public class ResourceHttpRequestHandlerTests {
 		assertEquals(HttpStatus.NOT_FOUND.value(), this.response.getStatus());
 	}
 
+	@Test  // CVE-2026-47884
+	public void testInvalidPathWithUrlPrefixWithoutSlash() throws Exception {
+
+		// Use mock ResourceResolver: i.e. we're only testing upfront validations...
+
+		Resource resource = mock(Resource.class);
+		when(resource.getFilename()).thenThrow(new AssertionError("Resource should not be resolved"));
+		when(resource.getInputStream()).thenThrow(new AssertionError("Resource should not be resolved"));
+		ResourceResolver resolver = mock(ResourceResolver.class);
+		when(resolver.resolveResource(any(), any(), any(), any())).thenReturn(resource);
+
+		ResourceHttpRequestHandler handler = new ResourceHttpRequestHandler();
+		handler.setLocations(Collections.singletonList(new ClassPathResource("test/", getClass())));
+		handler.setResourceResolvers(Collections.singletonList(resolver));
+		handler.setServletContext(new TestServletContext());
+		handler.afterPropertiesSet();
+
+		// "classpath:", "file:" and "url:" prefixes followed by a relative path (no ":/")
+		testInvalidPath("file:testsecret/secret.txt", handler);
+		testInvalidPath("/file:testsecret/secret.txt", handler);
+		testInvalidPath("classpath:org/springframework/web/servlet/resource/testsecret/secret.txt", handler);
+		testInvalidPath("/classpath:org/springframework/web/servlet/resource/testsecret/secret.txt", handler);
+		testInvalidPath("url:file:testsecret/secret.txt", handler);
+
+		assertTrue(handler.isInvalidPath("file:testsecret/secret.txt"));
+		assertTrue(handler.isInvalidPath("/file:testsecret/secret.txt"));
+		assertTrue(handler.isInvalidPath("classpath:testsecret/secret.txt"));
+		assertFalse(handler.isInvalidPath("foo:bar.txt"));
+	}
+
 	private void testInvalidPath(String requestPath, ResourceHttpRequestHandler handler) throws Exception {
 		this.request.setAttribute(HandlerMapping.PATH_WITHIN_HANDLER_MAPPING_ATTRIBUTE, requestPath);
 		this.response = new MockHttpServletResponse();
