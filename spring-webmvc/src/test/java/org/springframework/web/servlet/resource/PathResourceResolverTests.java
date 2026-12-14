@@ -20,9 +20,11 @@ import java.net.MalformedURLException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.Test;
 
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -164,6 +166,31 @@ public class PathResourceResolverTests {
 		this.resolver.resolveResource(new MockHttpServletRequest(), "/Ä ;ä.txt", locations, null);
 
 		assertEquals("%C3%84%20%3B%C3%A4.txt", location.getSavedRelativePath());
+	}
+
+	@Test
+	public void missingResourceIsNotCheckedForReadability() throws Exception {
+		AtomicBoolean readableCalled = new AtomicBoolean();
+		Resource missing = new ByteArrayResource(new byte[0]) {
+			@Override
+			public boolean exists() {
+				return false;
+			}
+			@Override
+			public boolean isReadable() {
+				readableCalled.set(true);
+				return true;
+			}
+		};
+		Resource location = new ByteArrayResource(new byte[0]) {
+			@Override
+			public Resource createRelative(String relativePath) {
+				return missing;
+			}
+		};
+
+		assertNull(this.resolver.resolveResource(null, "missing.txt", Collections.singletonList(location), null));
+		assertFalse(readableCalled.get());
 	}
 
 	private Resource getResource(String filePath) {
